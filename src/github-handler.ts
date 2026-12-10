@@ -17,6 +17,9 @@ import {
 	validateOAuthState,
 } from "./workers-oauth-utils";
 
+// Only these GitHub logins may complete sign-in and receive an MCP token.
+const ALLOWED_USERNAMES: ReadonlySet<string> = new Set(["legendaitrader"]);
+
 const app = new Hono<{ Bindings: Env & { OAUTH_PROVIDER: OAuthHelpers } }>();
 
 app.get("/authorize", async (c) => {
@@ -118,7 +121,7 @@ async function redirectToGithub(
 			location: getUpstreamAuthorizeUrl({
 				client_id: env.GITHUB_CLIENT_ID,
 				redirect_uri: new URL("/callback", request.url).href,
-				scope: "read:user repo delete_repo gist project notifications",
+				scope: "read:user repo",
 				state: stateToken,
 				upstream_url: "https://github.com/login/oauth/authorize",
 			}),
@@ -178,6 +181,9 @@ app.get("/callback", async (c) => {
 	// Fetch the user info from GitHub
 	const user = await new Octokit({ auth: accessToken }).rest.users.getAuthenticated();
 	const { login, name, email } = user.data;
+	if (!ALLOWED_USERNAMES.has(login.toLowerCase())) {
+		return c.text("Forbidden: this GitHub account is not allowed on this server.", 403);
+	}
 
 	// Return back to the MCP client a new token
 	const { redirectTo } = await c.env.OAUTH_PROVIDER.completeAuthorization({

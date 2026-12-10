@@ -2,6 +2,7 @@ import { SELF } from "cloudflare:test";
 import { describe, expect, it } from "vitest";
 
 import { MAX_MCP_MESSAGE_BYTES } from "../src/mcp/body-limit.js";
+import { DISABLED_TOOLS } from "../src/tools.js";
 import { MAX_BASE64_LENGTH } from "../src/tools/attachments.js";
 import {
 	MAX_FILES_PER_COMMIT,
@@ -135,7 +136,6 @@ describe("MCP transport E2E", () => {
 			"list_my_repos", // repos read
 			"create_repository", // repos write
 			"fork_repository", // repos write
-			"delete_repository", // repos write
 			"update_repository", // repo config write
 			"rename_repository", // repo config write
 			"archive_repository", // repo config write
@@ -157,7 +157,6 @@ describe("MCP transport E2E", () => {
 			"add_comment", // issues write
 			"lock_conversation", // issues write (lifecycle)
 			"transfer_issue", // issues write (lifecycle)
-			"delete_issue", // issues write (lifecycle)
 			"develop_issue", // issues write (lifecycle)
 			"update_issue_comment", // issues write (comment edit)
 			"update_pr_review_comment", // pulls write (review comment edit)
@@ -182,8 +181,6 @@ describe("MCP transport E2E", () => {
 			"search_pull_requests", // search
 			"list_workflow_runs", // actions
 			"list_actions_secrets", // actions admin read
-			"set_actions_secret", // actions admin write
-			"delete_actions_secret", // actions admin write
 			"list_codespaces_secrets", // repo secrets read
 			"set_codespaces_secret", // repo secrets write
 			"delete_codespaces_secret", // repo secrets write
@@ -204,7 +201,6 @@ describe("MCP transport E2E", () => {
 			"list_gists", // gists read
 			"create_gist", // gists write
 			"update_gist", // gists write
-			"delete_gist", // gists write
 			"list_projects", // projects read
 			"get_project", // projects read
 			"list_project_items", // projects read
@@ -215,12 +211,10 @@ describe("MCP transport E2E", () => {
 			"create_project_draft_item", // projects write
 			"create_project", // projects write
 			"update_project", // projects write
-			"delete_project", // projects write
 			"copy_project", // projects write
 			"link_project_to_repository", // projects write
 			"unlink_project_from_repository", // projects write
 			"create_project_field", // projects write
-			"delete_project_field", // projects write
 			"archive_project_item", // projects write
 			"list_discussions", // discussions read
 			"list_discussion_categories", // discussions read
@@ -240,6 +234,9 @@ describe("MCP transport E2E", () => {
 			"check_branch_rules", // rulesets read
 		]) {
 			expect(names, `tools/list missing ${required}`).toContain(required);
+		}
+		for (const disabled of DISABLED_TOOLS) {
+			expect(names, `disabled tool exposed: ${disabled}`).not.toContain(disabled);
 		}
 	});
 });
