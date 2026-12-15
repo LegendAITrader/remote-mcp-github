@@ -18,7 +18,7 @@ import {
 } from "./workers-oauth-utils";
 
 // Only these GitHub logins may complete sign-in and receive an MCP token.
-const ALLOWED_USERNAMES: ReadonlySet<string> = new Set(["legendaitrader"]);
+const ALLOWED_USERNAMES: ReadonlySet<string> = new Set(["legendaitrader", "tbdengineer"]);
 
 const app = new Hono<{ Bindings: Env & { OAUTH_PROVIDER: OAuthHelpers } }>();
 
