@@ -25,6 +25,13 @@
 	 * Validated at deploy time and mapped into Worker bindings from process
 	 * env / .dev.vars in local dev.
 	 */
+	/**
+	 * Comma-separated GitHub logins allowed to sign in (lowercased, trimmed in
+	 * code). Missing or empty = only "legendaitrader" (never allow-all).
+	 */
+	"vars": {
+		"ALLOWED_USERNAMES": "legendaitrader,tbdengineer",
+	},
 	"secrets": {
 		"required": ["GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET", "COOKIE_ENCRYPTION_KEY"],
 	},

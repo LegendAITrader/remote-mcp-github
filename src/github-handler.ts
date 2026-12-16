@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import { Octokit } from "octokit";
 
+import { isAllowedUser } from "./allowlist";
 import { isLoopbackRedirect, renderInterstitial } from "./interstitial";
 import { fetchUpstreamAuthToken, getUpstreamAuthorizeUrl, type Props } from "./utils";
 import {
@@ -17,10 +18,11 @@ import {
 	validateOAuthState,
 } from "./workers-oauth-utils";
 
-// Only these GitHub logins may complete sign-in and receive an MCP token.
-const ALLOWED_USERNAMES: ReadonlySet<string> = new Set(["legendaitrader", "tbdengineer"]);
-
 const app = new Hono<{ Bindings: Env & { OAUTH_PROVIDER: OAuthHelpers } }>();
+
+// Liveness check: 200 "ok", no data, no auth. Handled here because the OAuth
+// provider passes every non-API, non-OAuth path to the default handler.
+app.get("/healthz", (c) => c.text("ok"));
 
 app.get("/authorize", async (c) => {
 	const oauthReqInfo = await c.env.OAUTH_PROVIDER.parseAuthRequest(c.req.raw);
@@ -181,7 +183,8 @@ app.get("/callback", async (c) => {
 	// Fetch the user info from GitHub
 	const user = await new Octokit({ auth: accessToken }).rest.users.getAuthenticated();
 	const { login, name, email } = user.data;
-	if (!ALLOWED_USERNAMES.has(login.toLowerCase())) {
+	// Only the GitHub logins in the ALLOWED_USERNAMES Worker variable may sign in.
+	if (!isAllowedUser(c.env.ALLOWED_USERNAMES, login)) {
 		return c.text("Forbidden: this GitHub account is not allowed on this server.", 403);
 	}
 
