@@ -34,7 +34,7 @@
 	 * code). Missing or empty = only "legendaitrader" (never allow-all).
 	 */
 	"vars": {
-		"ALLOWED_USERNAMES": "legendaitrader,tbdengineer",
+		"ALLOWED_USERNAMES": "legendaitrader,tbdengineer,btcyprus",
 	},
 	"secrets": {
 		"required": ["GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET", "COOKIE_ENCRYPTION_KEY"],
