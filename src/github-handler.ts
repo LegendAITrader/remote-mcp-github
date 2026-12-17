@@ -189,6 +189,10 @@ app.get("/callback", async (c) => {
 		return c.text("Forbidden: this GitHub account is not allowed on this server.", 403);
 	}
 
+	// Identity check done. Revoke only this sign-in's own user token (H-258): nothing
+	// long-lived is kept, and it stays far from GitHub's 10-tokens-per-app cap.
+	await revokeUserToken(c.env.GITHUB_CLIENT_ID, c.env.GITHUB_CLIENT_SECRET, accessToken);
+
 	// Return back to the MCP client a new token
 	const { redirectTo } = await c.env.OAUTH_PROVIDER.completeAuthorization(
 		grantOptions(oauthReqInfo, { login, name, email }),
@@ -211,5 +215,26 @@ app.get("/callback", async (c) => {
 		headers,
 	});
 });
+
+async function revokeUserToken(
+	clientId: string,
+	clientSecret: string,
+	accessToken: string,
+): Promise<void> {
+	try {
+		await fetch(`https://api.github.com/applications/${clientId}/token`, {
+			method: "DELETE",
+			headers: {
+				Accept: "application/vnd.github+json",
+				Authorization: `Basic ${btoa(`${clientId}:${clientSecret}`)}`,
+				"Content-Type": "application/json",
+				"User-Agent": "remote-mcp-github",
+			},
+			body: JSON.stringify({ access_token: accessToken }),
+		});
+	} catch (error: unknown) {
+		console.error("user token revoke failed (non-fatal):", error);
+	}
+}
 
 export { app as GitHubHandler };
