@@ -4,8 +4,9 @@ import { Hono } from "hono";
 import { Octokit } from "octokit";
 
 import { isAllowedUser } from "./allowlist";
+import { grantOptions } from "./grant";
 import { isLoopbackRedirect, renderInterstitial } from "./interstitial";
-import { fetchUpstreamAuthToken, getUpstreamAuthorizeUrl, type Props } from "./utils";
+import { fetchUpstreamAuthToken, getUpstreamAuthorizeUrl } from "./utils";
 import {
 	addApprovedClient,
 	bindStateToSession,
@@ -189,21 +190,9 @@ app.get("/callback", async (c) => {
 	}
 
 	// Return back to the MCP client a new token
-	const { redirectTo } = await c.env.OAUTH_PROVIDER.completeAuthorization({
-		metadata: {
-			label: name,
-		},
-		// This will be available on this.props inside MyMCP
-		props: {
-			accessToken,
-			email: email ?? "",
-			login,
-			name: name ?? "",
-		} satisfies Props,
-		request: oauthReqInfo,
-		scope: oauthReqInfo.scope,
-		userId: login,
-	});
+	const { redirectTo } = await c.env.OAUTH_PROVIDER.completeAuthorization(
+		grantOptions(oauthReqInfo, { login, name, email }),
+	);
 
 	// Loopback redirect targets get an interstitial instead of a bare 302 so a
 	// dead local listener still leaves the user a visible, copyable URL (#174).

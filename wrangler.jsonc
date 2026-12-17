@@ -22,6 +22,10 @@
 	 *   GITHUB_CLIENT_ID
 	 *   GITHUB_CLIENT_SECRET
 	 *   COOKIE_ENCRYPTION_KEY
+	 * H-258, set with `wrangler secret put` (optional here; without them only
+	 * legacy grants that still carry a user token work):
+	 *   GITHUB_APP_ID
+	 *   GITHUB_APP_PRIVATE_KEY
 	 * Validated at deploy time and mapped into Worker bindings from process
 	 * env / .dev.vars in local dev.
 	 */
