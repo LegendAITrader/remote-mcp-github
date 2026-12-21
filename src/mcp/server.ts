@@ -2,7 +2,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { Octokit } from "octokit";
 
 import { appConfigured, getInstallationToken } from "../app-token";
-import { needsFooter, withFooter } from "../attribution";
+import { applyAuthorPolicy } from "../attribution";
 import { registerTools } from "../tools";
 import { MAX_TOOL_INPUT_ELEMENTS, type OctokitFactory } from "../tools/common";
 import type { Props } from "../utils";
@@ -35,23 +35,21 @@ export const createMcpServerWithTools = (
  * - Created issues and comments get the footer `Opened via connector by @<login>`.
  */
 export const createGitHubOctokit: OctokitBuilder = (props, env) => {
-	if (!appConfigured(env)) {
-		if (typeof props.accessToken === "string" && props.accessToken !== "") {
-			return new Octokit({ auth: props.accessToken });
-		}
+	const useApp = appConfigured(env);
+	if (!useApp && !(typeof props.accessToken === "string" && props.accessToken !== "")) {
 		throw new Error("GitHub App is not configured (GITHUB_APP_ID, GITHUB_APP_PRIVATE_KEY).");
 	}
-	const octokit = new Octokit();
+	const octokit = new Octokit(useApp ? {} : { auth: props.accessToken });
 	octokit.hook.before("request", async (options) => {
-		options.headers.authorization = `token ${await getInstallationToken(env)}`;
 		const method = String(options.method);
 		const url = String(options.url);
+		// H-750: marker stamp and label guard run for every sign-in, App or legacy token.
+		// At this stage request parameters are still flat: `body` is the issue or comment text.
+		applyAuthorPolicy(method, url, options, props.login);
+		if (!useApp) return;
+		options.headers.authorization = `token ${await getInstallationToken(env)}`;
 		if (method === "GET" && url === "/user") {
 			options.url = `/users/${props.login}`;
-		} else if (needsFooter(method, url)) {
-			// At this stage request parameters are still flat: `body` is the issue or comment text.
-			const body: unknown = options["body"];
-			options["body"] = withFooter(typeof body === "string" ? body : undefined, props.login);
 		}
 	});
 	return octokit;

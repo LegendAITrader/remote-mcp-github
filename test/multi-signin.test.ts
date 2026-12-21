@@ -102,10 +102,10 @@ describe("two sign-ins for one user", () => {
 			const [issue, comment, me] = seen;
 			expect(issue?.auth).toBe("token ghs_x");
 			expect(JSON.parse(issue?.body ?? "{}").body).toBe(
-				"hello\n\nOpened via connector by @tbdengineer",
+				"hello\n\nOpened via connector by @tbdengineer\n<!-- legend-author: tbdengineer -->",
 			);
 			expect(JSON.parse(comment?.body ?? "{}").body).toBe(
-				"c\n\nOpened via connector by @tbdengineer",
+				"c\n\nOpened via connector by @tbdengineer\n<!-- legend-author: tbdengineer -->",
 			);
 			expect(me?.url).toBe("https://api.github.com/users/tbdengineer");
 		} finally {
@@ -118,7 +118,7 @@ describe("two sign-ins for one user", () => {
 		expect(needsFooter("POST", "/repos/{owner}/{repo}/issues/{issue_number}/comments")).toBe(true);
 		expect(needsFooter("PATCH", "/repos/a/b/issues/3")).toBe(false);
 		expect(needsFooter("GET", "/repos/a/b/issues")).toBe(false);
-		expect(withFooter(undefined, "x")).toBe("Opened via connector by @x");
+		expect(withFooter(undefined, "x")).toBe("Opened via connector by @x\n<!-- legend-author: x -->");
 	});
 });
 
