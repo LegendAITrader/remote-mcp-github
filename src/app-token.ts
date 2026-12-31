@@ -120,7 +120,14 @@ const mint = async (
 	const jwt = await mintJwt(appId, env.GITHUB_APP_PRIVATE_KEY ?? "");
 	let installationId = env.GITHUB_APP_INSTALLATION_ID ?? installationIds.get(appId);
 	if (installationId === undefined || installationId === "") {
+		// #925: never guess with list[0]. One installation is unambiguous; several (for example one on the personal
+		// account and one on the company account) must be chosen by configuration.
 		const list = await api(fetchFn, "/app/installations", jwt, "GET");
+		if (Array.isArray(list) && list.length > 1) {
+			throw new Error(
+				"GitHub App has several installations: set GITHUB_APP_INSTALLATION_ID to the one to use",
+			);
+		}
 		const first: unknown = Array.isArray(list) ? list[0] : undefined;
 		const id = typeof first === "object" && first !== null && "id" in first ? first.id : undefined;
 		if (typeof id !== "number") throw new Error("GitHub App has no installation");
