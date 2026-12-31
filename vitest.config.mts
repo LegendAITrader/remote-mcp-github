@@ -9,6 +9,8 @@ export default defineConfig({
 			// in src/index.ts and is unaffected.
 			main: "./test/_fixtures/test-worker.ts",
 			wrangler: { configPath: "./wrangler.jsonc" },
+			// #932: every request now re-checks the sign-in list; the fake sign-in logs in as "testuser".
+			miniflare: { bindings: { ALLOWED_USERNAMES: "testuser,legendaitrader,tbdengineer" } },
 		}),
 	],
 });

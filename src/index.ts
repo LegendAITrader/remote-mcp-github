@@ -4,6 +4,7 @@ import type { Octokit } from "octokit";
 
 import { GitHubHandler } from "./github-handler";
 import { limitRequestBody } from "./mcp/body-limit";
+import { recheckLogin } from "./mcp/recheck";
 import {
 	createGitHubOctokit,
 	newMcpServer,
@@ -66,13 +67,13 @@ export const buildOAuthProvider = (
 	const legacySse = limitRequestBody(MyMCP.serveSSE("/sse", { corsOptions }));
 	return new OAuthProvider({
 		apiHandlers: {
-			"/mcp": stateless("/mcp"),
-			"/sse": {
+			"/mcp": recheckLogin(stateless("/mcp")),
+			"/sse": recheckLogin({
 				fetch: (request, env, ctx) =>
 					isStreamableHttpOnSse(request)
 						? streamableSse.fetch(request, env, ctx)
 						: legacySse.fetch(request, env, ctx),
-			},
+			}),
 		},
 		authorizeEndpoint: "/authorize",
 		clientRegistrationEndpoint: "/register",
