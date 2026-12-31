@@ -52,3 +52,40 @@ describe("GitHub App installation choice (#925)", () => {
 		);
 	});
 });
+
+describe("stale remembered installation (#925)", () => {
+	beforeEach(() => resetAppTokenCache());
+
+	it("looks again once when the remembered installation stopped working", async () => {
+		let list = [{ id: 7 }];
+		const calls: string[] = [];
+		const fetchFn = Object.assign(async (url: string | URL | Request) => {
+			const u = String(url);
+			calls.push(u);
+			if (u.endsWith("/app/installations")) return Response.json(list);
+			if (u.includes("/installations/7/access_tokens") && list[0]?.id !== 7)
+				return new Response("gone", { status: 404 });
+			return Response.json({ token: "ghs_" + u.split("/")[5], expires_at: "2000-01-01T00:00:00Z" });
+		}, fetch);
+		const d = { mintJwt: async () => "jwt", fetchFn, now: () => Date.parse("2030-01-01") };
+		expect(await getInstallationToken({ GITHUB_APP_ID: "9" }, d)).toBe("ghs_7");
+		list = [{ id: 8 }];
+		expect(await getInstallationToken({ GITHUB_APP_ID: "9" }, d)).toBe("ghs_8");
+	});
+
+	it("never replaces a configured installation", async () => {
+		const fetchFn = Object.assign(
+			async (url: string | URL | Request) =>
+				String(url).endsWith("/app/installations")
+					? Response.json([{ id: 8 }])
+					: new Response("gone", { status: 404 }),
+			fetch,
+		);
+		await expect(
+			getInstallationToken(
+				{ GITHUB_APP_ID: "10", GITHUB_APP_INSTALLATION_ID: "7" },
+				{ mintJwt: async () => "jwt", fetchFn },
+			),
+		).rejects.toThrow(/404/);
+	});
+});

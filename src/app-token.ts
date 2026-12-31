@@ -118,8 +118,8 @@ const mint = async (
 ): Promise<Cached> => {
 	const appId = env.GITHUB_APP_ID ?? "";
 	const jwt = await mintJwt(appId, env.GITHUB_APP_PRIVATE_KEY ?? "");
-	let installationId = env.GITHUB_APP_INSTALLATION_ID ?? installationIds.get(appId);
-	if (installationId === undefined || installationId === "") {
+	const configured = env.GITHUB_APP_INSTALLATION_ID;
+	const lookup = async (): Promise<string> => {
 		// #925: never guess with list[0]. One installation is unambiguous; several (for example one on the personal
 		// account and one on the company account) must be chosen by configuration.
 		const list = await api(fetchFn, "/app/installations", jwt, "GET");
@@ -131,15 +131,24 @@ const mint = async (
 		const first: unknown = Array.isArray(list) ? list[0] : undefined;
 		const id = typeof first === "object" && first !== null && "id" in first ? first.id : undefined;
 		if (typeof id !== "number") throw new Error("GitHub App has no installation");
-		installationId = String(id);
-		installationIds.set(appId, installationId);
+		installationIds.set(appId, String(id));
+		return String(id);
+	};
+	const fromCache =
+		configured === undefined || configured === "" ? installationIds.get(appId) : undefined;
+	const installationId =
+		configured !== undefined && configured !== "" ? configured : (fromCache ?? (await lookup()));
+	const tokenPath = (id: string): string => `/app/installations/${id}/access_tokens`;
+	let body: unknown;
+	try {
+		body = await api(fetchFn, tokenPath(installationId), jwt, "POST");
+	} catch (err) {
+		// #925: an installation ID remembered by this isolate can go stale (App removed from one account after a
+		// move). Forget it and look once more; a configured ID is never replaced.
+		if (fromCache === undefined) throw err;
+		installationIds.delete(appId);
+		body = await api(fetchFn, tokenPath(await lookup()), jwt, "POST");
 	}
-	const body = await api(
-		fetchFn,
-		`/app/installations/${installationId}/access_tokens`,
-		jwt,
-		"POST",
-	);
 	const token =
 		typeof body === "object" && body !== null && "token" in body ? body.token : undefined;
 	const expires =
