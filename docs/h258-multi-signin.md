@@ -5,4 +5,4 @@
 - `src/mcp/server.ts`: API calls run as the App; `GET /user` becomes `GET /users/<login>`;
   created issues and comments get the footer `Opened via connector by @<login>`.
 - `src/index.ts`: access token 4 h, refresh token 30 d.
-- Secrets (names only): `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`. Optional var `GITHUB_APP_INSTALLATION_ID`.
+- Secrets (names only): `GITHUB_APP_ID`, `GITHUB_APP_PRIVATE_KEY`. Optional var `GITHUB_APP_INSTALLATION_ID` (#925: required once the App is installed on more than one account; with several installations and no setting the token request fails instead of using the first).
