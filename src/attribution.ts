@@ -9,6 +9,8 @@ export const FULL_LOGINS: ReadonlySet<string> = new Set([
 	"legendaitrader",
 	"tbdengineer",
 	"btcyprus",
+	// #926: Truong (engineer handover). Without this his chats are "limited" and cannot set session:*, status:open, run-again.
+	"truongtrreal",
 ]);
 export const isFullLogin = (login: string): boolean => FULL_LOGINS.has(login.trim().toLowerCase());
 

@@ -98,3 +98,18 @@ describe("label guard for limited logins (H-750)", () => {
 		expect(restrictedLabels(undefined)).toEqual([]);
 	});
 });
+
+describe("Truong has full rights (#926)", () => {
+	it("truongtrreal may attach session, status:open, run-again, lane and for-brian labels", () => {
+		for (const name of ["session:ops", "status:open", "run-again", "lane:x", "for-brian"]) {
+			expect(() =>
+				applyAuthorPolicy("POST", "/repos/{owner}/{repo}/issues", { body: "b", labels: [name] }, "TruongTRreal"),
+			).not.toThrow();
+		}
+	});
+	it("a limited login such as legend-ai-server still cannot", () => {
+		expect(() =>
+			applyAuthorPolicy("POST", "/repos/{owner}/{repo}/issues", { body: "b", labels: ["session:ops"] }, "legend-ai-server"),
+		).toThrow(/may not set/);
+	});
+});
