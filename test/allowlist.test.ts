@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { FALLBACK_USERNAMES, isAllowedUser, parseAllowedUsernames } from "../src/allowlist";
+import {
+	FALLBACK_USERNAMES,
+	isAllowedUser,
+	NEW_LOGIN,
+	parseAllowedUsernames,
+} from "../src/allowlist";
 
 describe("allowlist", () => {
 	it("parses, trims and lowercases a comma-separated list", () => {
@@ -33,5 +38,12 @@ describe("allowlist", () => {
 		expect(isAllowedUser(raw, "Legend-Server-New")).toBe(true);
 		expect(isAllowedUser(raw, "legendaitrader")).toBe(true);
 		expect(isAllowedUser(raw, "stranger")).toBe(false);
+	});
+
+	it("fallback holds the chosen new login, lowercase, beside the old one (#925)", () => {
+		expect(NEW_LOGIN).toBe("legend-ai-server");
+		expect(FALLBACK_USERNAMES).toEqual(["legendaitrader", "legend-ai-server"]);
+		expect(isAllowedUser("", "Legend-AI-Server")).toBe(true);
+		expect(isAllowedUser("", "legend-ai-serve")).toBe(false);
 	});
 });

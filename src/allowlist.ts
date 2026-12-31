@@ -2,10 +2,10 @@
 // ALLOWED_USERNAMES (comma-separated, set in wrangler.jsonc `vars`).
 // Safe fallback: a missing or empty value allows only these logins, never everyone.
 // #925 (GitHub company move): the personal login is renamed and the company account takes the old name, so the
-// fallback holds the old name beside the NEW login. NEW_LOGIN stays "" until the engineer has chosen the name
+// fallback holds the old name beside the NEW login. NEW_LOGIN is the name the engineer chose on 31 Dec 2026 (see #926); DO NOT DEPLOY this before the rename: until the personal account holds the name, a stranger could register it
 // (one line, lowercase); an empty value is ignored, never allow-all.
 export const FALLBACK_USERNAME = "legendaitrader";
-export const NEW_LOGIN: string = "";
+export const NEW_LOGIN: string = "legend-ai-server";
 export const FALLBACK_USERNAMES: readonly string[] = [
 	FALLBACK_USERNAME,
 	NEW_LOGIN.trim().toLowerCase(),
