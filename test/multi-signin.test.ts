@@ -118,7 +118,9 @@ describe("two sign-ins for one user", () => {
 		expect(needsFooter("POST", "/repos/{owner}/{repo}/issues/{issue_number}/comments")).toBe(true);
 		expect(needsFooter("PATCH", "/repos/a/b/issues/3")).toBe(false);
 		expect(needsFooter("GET", "/repos/a/b/issues")).toBe(false);
-		expect(withFooter(undefined, "x")).toBe("Opened via connector by @x\n<!-- legend-author: x -->");
+		expect(withFooter(undefined, "x")).toBe(
+			"Opened via connector by @x\n<!-- legend-author: x -->",
+		);
 	});
 });
 
