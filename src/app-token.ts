@@ -10,6 +10,55 @@ export type AppEnv = {
 	GITHUB_APP_PRIVATE_KEY?: string;
 	/** Optional: skips the installation lookup. Not a secret. */
 	GITHUB_APP_INSTALLATION_ID?: string;
+	/** Optional, comma list in order of preference: only an installation on one of these accounts is used (#932). */
+	GITHUB_APP_ACCOUNTS?: string;
+};
+
+/** #932: with a PUBLIC App a stranger can install it on their own account. Only installations on OUR accounts count:
+ * the company (LegendAITrader after the move) first, the personal account (legend-ai-server after the move, and
+ * LegendAITrader before it) second. Both names are ours in both states, so no step of the move needs a setting. */
+export const DEFAULT_APP_ACCOUNTS = "LegendAITrader,legend-ai-server";
+
+const accountOf = (inst: unknown): string | undefined => {
+	if (typeof inst !== "object" || inst === null || !("account" in inst)) return undefined;
+	const a = inst.account;
+	return typeof a === "object" && a !== null && "login" in a && typeof a.login === "string"
+		? a.login
+		: undefined;
+};
+
+/** The installation to use among `list`, or an Error. An entry without account info (never from GitHub) is kept. */
+export const chooseInstallation = (list: unknown[], accountsCsv?: string): number => {
+	const wanted = (
+		accountsCsv === undefined || accountsCsv.trim() === "" ? DEFAULT_APP_ACCOUNTS : accountsCsv
+	)
+		.split(",")
+		.map((x) => x.trim().toLowerCase())
+		.filter((x) => x !== "");
+	const idOf = (i: unknown): number | undefined =>
+		typeof i === "object" && i !== null && "id" in i && typeof i.id === "number" ? i.id : undefined;
+	const ours = list.filter((i) => {
+		const login = accountOf(i);
+		return login === undefined || wanted.includes(login.toLowerCase());
+	});
+	if (ours.length === 0) {
+		if (list.length === 0) throw new Error("GitHub App has no installation");
+		throw new Error(
+			"GitHub App is installed only on accounts that are not ours (" +
+				list.map((i) => accountOf(i) ?? "?").join(", ") +
+				"): not used",
+		);
+	}
+	for (const w of wanted) {
+		const hit = ours.filter((i) => accountOf(i)?.toLowerCase() === w);
+		const only = hit.length === 1 ? idOf(hit[0]) : undefined;
+		if (only !== undefined) return only;
+	}
+	const single = ours.length === 1 ? idOf(ours[0]) : undefined;
+	if (single !== undefined) return single;
+	throw new Error(
+		"GitHub App has several installations: set GITHUB_APP_INSTALLATION_ID to the one to use",
+	);
 };
 
 export type AppTokenDeps = {
@@ -120,17 +169,10 @@ const mint = async (
 	const jwt = await mintJwt(appId, env.GITHUB_APP_PRIVATE_KEY ?? "");
 	const configured = env.GITHUB_APP_INSTALLATION_ID;
 	const lookup = async (): Promise<string> => {
-		// #925: never guess with list[0]. One installation is unambiguous; several (for example one on the personal
-		// account and one on the company account) must be chosen by configuration.
+		// #925: never guess with list[0]. #932: a public App can be installed by a stranger, so only installations on
+		// our own accounts count, the company first; several on our accounts with no clear first stay a stop.
 		const list = await api(fetchFn, "/app/installations", jwt, "GET");
-		if (Array.isArray(list) && list.length > 1) {
-			throw new Error(
-				"GitHub App has several installations: set GITHUB_APP_INSTALLATION_ID to the one to use",
-			);
-		}
-		const first: unknown = Array.isArray(list) ? list[0] : undefined;
-		const id = typeof first === "object" && first !== null && "id" in first ? first.id : undefined;
-		if (typeof id !== "number") throw new Error("GitHub App has no installation");
+		const id = chooseInstallation(Array.isArray(list) ? list : [], env.GITHUB_APP_ACCOUNTS);
 		installationIds.set(appId, String(id));
 		return String(id);
 	};
